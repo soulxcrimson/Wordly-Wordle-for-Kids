@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wordly! 🎨</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #f0f3f8;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --correct-color: #a3e635; /* Pastel Green */
+            --present-color: #fde047; /* Pastel Yellow */
+            --absent-color: #cbd5e1;  /* Pastel Gray */
+            --border-doodle: 3px solid #4a4a4a;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Fredoka', sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            /* Sketchy grid background effect */
+            background-image: linear-gradient(rgba(0,0,0,0.02) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(0,0,0,0.02) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        /* PC Chrome Optimization Container */
+        .game-container {
+            background: var(--card-bg);
+            border: var(--border-doodle);
+            border-radius: 24px;
+            padding: 30px;
+            max-width: 600px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 6px 6px 0px #4a4a4a;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 15px;
+            width: 100%;
+        }
+
+        h1 {
+            font-size: 3rem;
+            color: #ff6b6b;
+            text-shadow: 3px 3px 0px #feca57;
+            margin-bottom: 10px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button.btn {
+            background-color: #fff;
+            border: var(--border-doodle);
+            border-radius: 255px 15px 222px 15px/15px 222px 15px 255px;
+            padding: 8px 16px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 3px 3px 0px #4a4a4a;
+            transition: all 0.1s ease;
+        }
+
+        button.btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0px #4a4a4a;
+        }
+
+        button.btn.active {
+            background-color: #4ecdc4;
+            color: white;
+        }
+
+        #message-box {
+            height: 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #4a4a4a;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        /* Hint System Box */
+        #hint-box {
+            background-color: #fff9db;
+            border: 2px dashed #f59f00;
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 15px;
+            font-size: 1.05rem;
+            text-align: center;
+            width: 100%;
+            font-weight: 500;
+            color: #f08c00;
+            opacity: 0;
+            display: none;
+            transition: opacity 0.5s ease-in-out;
+        }
+
+        #hint-box.visible {
+            display: block;
+            opacity: 1;
+        }
+
+        #grid-container {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 25px;
+        }
+
+        .grid-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .tile {
+            width: 55px;
+            height: 55px;
+            border: var(--border-doodle);
+            border-radius: 12px 4px 12px 4px/4px 12px 4px 12px;
+            background-color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: background-color 0.4s ease, border-color 0.2s;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0.8); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes dance {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(5deg); }
+        }
+
+        .tile.pop { animation: pop 0.15s ease-out; }
+        .tile.dance { animation: dance 0.5s ease; }
+
+        .tile.correct { background-color: var(--correct-color) !important; color: #2b5c06; }
+        .tile.present { background-color: var(--present-color) !important; color: #614d05; }
+        .tile.absent { background-color: var(--absent-color) !important; color: #4b5563; }
+
+        /* Announcement Panel Style (Below the grid, out of the way) */
+        #announcement-panel {
+            background: #fff;
+            border: var(--border-doodle);
+            border-radius: 20px;
+            padding: 20px;
+            text-align: center;
+            width: 100%;
+            box-shadow: 4px 4px 0px #4a4a4a;
+            margin-bottom: 20px;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.4s ease-in-out;
+        }
+
+        #announcement-panel.visible {
+            display: block;
+            opacity: 1;
+        }
+
+        .panel-title {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .panel-stats {
+            font-size: 1.15rem;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+
+        #keyboard {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            width: 100%;
+        }
+
+        .keyboard-row {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .key {
+            background-color: white;
+            border: 2px solid #4a4a4a;
+            border-radius: 8px 4px 8px 4px/4px 8px 4px 8px;
+            padding: 14px 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            flex: 1;
+            max-width: 48px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            user-select: none;
+            box-shadow: 2px 2px 0px #4a4a4a;
+        }
+
+        .key:active {
+            transform: translate(1px, 1px);
+            box-shadow: 1px 1px 0px #4a4a4a;
+        }
+
+        .key.wide {
+            max-width: 75px;
+            font-size: 0.9rem;
+            background-color: #ffeaa7;
+        }
+
+        .key.correct { background-color: var(--correct-color); color: #2b5c06; }
+        .key.present { background-color: var(--present-color); color: #614d05; }
+        .key.absent { background-color: var(--absent-color); color: #4b5563; opacity: 0.6; }
+
+        @media (max-width: 480px) {
+            .game-container { padding: 15px; }
+            h1 { font-size: 2.2rem; }
+            .tile { width: 42px; height: 42px; font-size: 1.4rem; }
+            .key { padding: 10px 2px; font-size: 0.85rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <header>
+            <h1>Wordly! ✏️</h1>
+            <div class="controls">
+                <button class="btn active" id="btn-4" onclick="changeMode(4)">4 Letters</button>
+                <button class="btn" id="btn-5" onclick="changeMode(5)">5 Letters</button>
+                <button class="btn" id="btn-6" onclick="changeMode(6)">6 Letters</button>
+            </div>
+        </header>
+
+        <div id="message-box">Guess the secret word!</div>
+        <div id="hint-box"></div>
+        <div id="grid-container"></div>
+
+        <div id="announcement-panel">
+            <div class="panel-title" id="panel-title">🎉 You Win!</div>
+            <div class="panel-stats" id="panel-stats"></div>
+            <button class="btn" style="background-color: #ff9ff3; font-size: 1.1rem; padding: 8px 20px;" onclick="restartGame()">Play Again 🌟</button>
+        </div>
+
+        <div id="keyboard"></div>
+    </div>
+
+    <script>
+        // Kid-friendly word lists
+        const words4 = [
+            "cake", "frog", "duck", "lion", "bear", "fish", "bird", "star", "moon", "sun", 
+            "tree", "farm", "milk", "book", "ball", "doll", "kite", "ship", "boat", "train", 
+            "bike", "home", "park", "game", "song", "baby", "pink", "blue", "wind", "rain"
+        ];
+
+        const words5 = [
+            "apple", "puppy", "kitty", "bunny", "cloud", "green", "happy", "smile", "beach", 
+            "shark", "whale", "horse", "zebra", "sheep", "plant", "water", "grass", "candy", 
+            "sweet", "fruit", "juice", "bread", "train", "truck", "plane", "house", "clock", 
+            "music", "dance", "paper"
+        ];
+
+        const words6 = [
+            "monkey", "kitten", "rabbit", "turtle", "rocket", "bubble", "yellow", "orange", 
+            "purple", "flower", "garden", "summer", "winter", "spring", "school", "pencil", 
+            "crayon", "cookie", "banana", "cherry", "cheese", "guitar", "castle", "wizard", 
+            "dragon", "pirate", "circus", "animal", "family", "friend"
+        ];
+
+        // Custom Dictionary Mapping for Dynamic Interactive Hints
+        const hintsDictionary = {
+            "book": "Something filled with pages and stories to read.",
+            "cake": "A sweet baked dessert you cut on your birthday.",
+            "frog": "A small green animal that loves to hop and say ribbit.",
+            "duck": "A yellow pond bird that says quack quack.",
+            "lion": "The big king of the jungle with a massive golden mane.",
+            "bear": "A large furry wild animal that loves honey and hibernates.",
+            "fish": "An animal that blows bubbles and swims under the water.",
+            "bird": "A creature with feathers that flies in the sky and sings.",
+            "star": "A bright twinkling light shaped like a diamond in the night sky.",
+            "moon": "The big glowing rock that changes shape in the night sky.",
+            "sun": "The giant hot yellow circle that lights up the daytime.",
+            "tree": "A tall green plant with a wooden trunk and many branches.",
+            "farm": "A place where cows, pigs, and sheep live with a farmer.",
+            "milk": "A healthy white drink that comes from cows.",
+            "ball": "A round toy you can throw, bounce, roll, or kick.",
+            "doll": "A toy person you can dress up and take care of.",
+            "kite": "A diamond toy attached to a string that flies high in the wind.",
+            "ship": "A huge boat that sails across deep oceans.",
+            "boat": "A small vehicle used to float and row across rivers.",
+            "train": "A long vehicle that rolls down metal tracks and yells choo-choo.",
+            "bike": "A two-wheeled vehicle you pedal with your feet.",
+            "home": "The cozy warm building where you live with your family.",
+            "park": "A place with grass, swings, and slides where you go to play.",
+            "game": "Something fun you play by following rules to win.",
+            "song": "Music with words that you can sing along with.",
+            "baby": "A tiny newborn human who crawls and drinks from bottles.",
+            "pink": "The light rosy color mixed from red and white.",
+            "blue": "The color of the beautiful sky on a sunny afternoon.",
+            "wind": "The invisible moving air that blows leaves off trees.",
+            "rain": "Water droplets that fall down from stormy gray clouds.",
+            "apple": "A crunchy fruit that can be red, green, or yellow.",
+            "puppy": "A cute, fluffy baby dog that wags its tail.",
+            "kitty": "A tiny baby cat that loves to purr and chase string.",
+            "bunny": "A soft animal with long ears that hops and eats carrots.",
+            "cloud": "A fluffy white cotton ball floating up in the sky.",
+            "green": "The bright color of fresh grass and tree leaves.",
+            "happy": "The bright smiley feeling you get when good things happen.",
+            "smile": "An upward curve of your mouth showing you are happy.",
+            "beach": "A sandy place next to the ocean where you build castles.",
+            "shark": "A large ocean predator fish with very sharp teeth.",
+            "whale": "The biggest mammal in the entire ocean that spouts water.",
+            "horse": "A strong tall animal you can ride that says neigh.",
+            "zebra": "A wild horse-like animal with black and white stripes.",
+            "sheep": "A fluffy farm animal with thick wool used to make sweaters.",
+            "plant": "A living thing that grows from soil and needs sunlight.",
+            "water": "The clear liquid you drink and splash in to stay clean.",
+            "grass": "The green ground cover you step on outside in yards.",
+            "candy": "A sugary sweet treat that comes in colorful wrappers.",
+            "sweet": "The flavor of honey, sugar, and chocolates.",
+            "fruit": "Healthy plants like berries, oranges, and apples.",
+            "juice": "A tasty sweet liquid squeezed out of fresh fruit.",
+            "bread": "Baked food used to make sandwiches.",
+            "truck": "A large heavy vehicle used to carry big heavy loads.",
+            "plane": "A giant flying machine with wings that sails over clouds.",
+            "house": "A residential building people live in.",
+            "clock": "A round tool with ticking hands that tells you what time it is.",
+            "music": "Beautiful sounds played from instruments or sung.",
+            "dance": "Moving your body to the rhythm of your favorite music.",
+            "paper": "Thin sheets made from trees you write and draw on with pencils.",
+            "monkey": "A silly jungle animal with a long tail that climbs trees and eats bananas.",
+            "kitten": "A sweet little baby cat that loves drinking milk.",
+            "rabbit": "A long-eared hopping mammal that burrows underground.",
+            "turtle": "A slow-walking reptile with a hard shell it can hide inside.",
+            "rocket": "A giant spacesuit ship that shoots up into outer space.",
+            "bubble": "A floating soap ball filled with air that pops when touched.",
+            "yellow": "The sunny bright color of lemons and school buses.",
+            "orange": "A round citrus fruit that shares its name with its color.",
+            "purple": "The majestic color made by mixing red and blue together.",
+            "flower": "A beautiful colorful plant blossom that smells sweet.",
+            "garden": "A patch of dirt where flowers, vegetables, and plants grow.",
+            "summer": "The hottest season of the year with long sunny days.",
+            "winter": "The coldest snowy season where you build snowmen.",
+            "spring": "The rainy season when baby animals are born and flowers bloom.",
+            "school": "A building you go to every weekday to learn from teachers.",
+            "pencil": "A wooden writing tool with lead used to sketch and write notes.",
+            "crayon": "A colorful wax stick used to color in coloring books.",
+            "cookie": "A round baked sweet biscuit often packed with chocolate chips.",
+            "banana": "A long yellow fruit you peel that monkeys love to eat.",
+            "cherry": "A small round red fruit with a stem often placed on top of ice cream.",
+            "cheese": "A dairy food made from milk that goes perfectly on pizzas.",
+            "guitar": "A musical instrument with strings you strum to play melodies.",
+            "castle": "A huge stone fort fortress where kings, queens, and knights live.",
+            "wizard": "A magical person with a pointy hat who casts spells with a wand.",
+            "dragon": "A mythical giant winged reptile that breathes fire.",
+            "pirate": "A sea sailor searching for treasure chests on a ship.",
+            "circus": "A big tent show featuring clowns, acrobats, and tricks.",
+            "animal": "A living creature that can breathe and move, like cats or birds.",
+            "family": "The loving group of parents, siblings, and relatives who care for you.",
+            "friend": "Someone special you love to play games and share toys with."
+        };
+
+        let wordLength = 4;
+        let secretWord = "";
+        let maxGuesses = 6;
+        let currentGuess = "";
+        let guesses = [];
+        let gameOver = false;
+
+        const gridContainer = document.getElementById("grid-container");
+        const keyboardContainer = document.getElementById("keyboard");
+        const messageBox = document.getElementById("message-box");
+        const hintBox = document.getElementById("hint-box");
+        const announcementPanel = document.getElementById("announcement-panel");
+
+        const keyboardRows = [
+            ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
+            ["a", "s", "d", "f", "g", "h", "j", "k", "l"],
+            ["enter", "z", "x", "c", "v", "b", "n", "m", "⌫"]
+        ];
+
+        initGame();
+
+        function initGame() {
+            let wordList = words4;
+            if (wordLength === 5) wordList = words5;
+            if (wordLength === 6) wordList = words6;
+            
+            secretWord = wordList[Math.floor(Math.random() * wordList.length)].toLowerCase();
+            
+            currentGuess = "";
+            guesses = [];
+            gameOver = false;
+            
+            messageBox.textContent = "Can you solve this doodle puzzle?";
+            messageBox.style.color = "#4a4a4a";
+
+            // Hide hint and panels safely
+            hintBox.classList.remove("visible");
+            hintBox.style.display = "none";
+            announcementPanel.classList.remove("visible");
+            announcementPanel.style.display = "none";
+
+            buildGrid();
+            buildKeyboard();
+        }
+
+        function triggerHintFadeIn() {
+            const riddle = hintsDictionary[secretWord] || "A secret mystery word!";
+            hintBox.innerHTML = `💡 <strong>HINT:</strong> ${riddle}`;
+            hintBox.style.display = "block";
+            setTimeout(() => {
+                hintBox.classList.add("visible");
+            }, 50);
+        }
+
+        function changeMode(length) {
+            if (wordLength === length) return;
+            wordLength = length;
+            
+            document.getElementById("btn-4").classList.toggle("active", length === 4);
+            document.getElementById("btn-5").classList.toggle("active", length === 5);
+            document.getElementById("btn-6").classList.toggle("active", length === 6);
+            
+            initGame();
+        }
+
+        function buildGrid() {
+            gridContainer.innerHTML = "";
+            for (let r = 0; r < maxGuesses; r++) {
+                const row = document.createElement("div");
+                row.className = "grid-row";
+                for (let c = 0; c < wordLength; c++) {
+                    const tile = document.createElement("div");
+                    tile.className = "tile";
+                    tile.id = `tile-${r}-${c}`;
+                    row.appendChild(tile);
+                }
+                gridContainer.appendChild(row);
+            }
+        }
+
+        function buildKeyboard() {
+            keyboardContainer.innerHTML = "";
+            keyboardRows.forEach(row => {
+                const rowDiv = document.createElement("div");
+                rowDiv.className = "keyboard-row";
+                
+                row.forEach(key => {
+                    const button = document.createElement("button");
+                    button.className = "key";
+                    button.textContent = key;
+                    button.id = `key-${key}`;
+
+                    if (key === "enter" || key === "⌫") {
+                        button.classList.add("wide");
+                    }
+
+                    button.addEventListener("click", () => handleInput(key));
+                    rowDiv.appendChild(button);
+                });
+                keyboardContainer.appendChild(rowDiv);
+            });
+        }
+
+        function handleInput(key) {
+            if (gameOver) return;
+
+            if (key === "0" || key === "⌫" || key === "backspace" || key === "delete") {
+                if (currentGuess.length > 0) {
+                    currentGuess = currentGuess.slice(0, -1);
+                    updateGridRow();
+                }
+            } else if (key === "enter") {
+                submitGuess();
+            } else if (/^[a-z]$/i.test(key)) {
+                if (currentGuess.length < wordLength) {
+                    currentGuess += key.toLowerCase();
+                    updateGridRow();
+                }
+            }
+        }
+
+        function updateGridRow() {
+            const rowIdx = guesses.length;
+            for (let c = 0; c < wordLength; c++) {
+                const tile = document.getElementById(`tile-${rowIdx}-${c}`);
+                const letter = currentGuess[c] || "";
+                
+                if (tile.textContent !== letter) {
+                    tile.textContent = letter;
+                    if (letter !== "") {
+                        tile.classList.add("pop");
+                        setTimeout(() => tile.classList.remove("pop"), 150);
+                    }
+                }
+            }
+        }
+
+        function submitGuess() {
+            if (currentGuess.length < wordLength) {
+                showMessage("Too short! Add more letters! 🎨");
+                return;
+            }
+
+            const rowIdx = guesses.length;
+            const targetWordLetterCounts = {};
+            
+            for (let char of secretWord) {
+                targetWordLetterCounts[char] = (targetWordLetterCounts[char] || 0) + 1;
+            }
+
+            const tileStatuses = Array(wordLength).fill("absent");
+
+            // First pass: Green
+            for (let i = 0; i < wordLength; i++) {
+                const letter = currentGuess[i];
+                if (letter === secretWord[i]) {
+                    tileStatuses[i] = "correct";
+                    targetWordLetterCounts[letter]--;
+                }
+            }
+
+            // Second pass: Yellow
+            for (let i = 0; i < wordLength; i++) {
+                if (tileStatuses[i] === "correct") continue;
+                
+                const letter = currentGuess[i];
+                if (targetWordLetterCounts[letter] > 0) {
+                    tileStatuses[i] = "present";
+                    targetWordLetterCounts[letter]--;
+                }
+            }
+
+            // Animate row
+            for (let i = 0; i < wordLength; i++) {
+                const tile = document.getElementById(`tile-${rowIdx}-${i}`);
+                const letter = currentGuess[i];
+                
+                setTimeout(() => {
+                    tile.classList.add(tileStatuses[i]);
+                    updateKeyboardKey(letter, tileStatuses[i]);
+
+                    if (i === wordLength - 1) {
+                        guesses.push(currentGuess);
+                        currentGuess = "";
+                        
+                        // Check if game has ended or if we need to release a hint
+                        if (!checkGameEnd()) {
+                            // If the player has failed 2 tries, fade in the hint element
+                            if (guesses.length === 2) {
+                                triggerHintFadeIn();
+                            }
+                        }
+                    }
+                }, i * 150);
+            }
+        }
+
+        function updateKeyboardKey(letter, status) {
+            const keyBtn = document.getElementById(`key-${letter}`);
+            if (!keyBtn) return;
+
+            if (status === "correct") {
+                keyBtn.className = "key correct";
+            } else if (status === "present" && !keyBtn.classList.contains("correct")) {
+                keyBtn.className = "key present";
+            } else if (status === "absent" && !keyBtn.classList.contains("correct") && !keyBtn.classList.contains("present")) {
+                keyBtn.className = "key absent";
+            }
+        }
+
+        function checkGameEnd() {
+            const lastGuess = guesses[guesses.length - 1];
+            const rowIdx = guesses.length - 1;
+
+            if (lastGuess === secretWord) {
+                gameOver = true;
+                
+                // Dance Animation
+                for (let i = 0; i < wordLength; i++) {
+                    setTimeout(() => {
+                        document.getElementById(`tile-${rowIdx}-${i}`).classList.add("dance");
+                    }, i * 100);
+                }
+
+                setTimeout(() => {
+                    showAnnouncementPanel(true);
+                }, 800);
+                return true;
+
+            } else if (guesses.length >= maxGuesses) {
+                gameOver = true;
+                setTimeout(() => {
+                    showAnnouncementPanel(false);
+                }, 500);
+                return true;
+            }
+            return false;
+        }
+
+        function showAnnouncementPanel(isWin) {
+            const titleEl = document.getElementById("panel-title");
+            const statsEl = document.getElementById("panel-stats");
+
+            if (isWin) {
+                titleEl.textContent = "🎉 Epic Win! ⭐";
+                titleEl.style.color = "#a3e635";
+                statsEl.innerHTML = `<p>Awesome job! You correctly guessed <strong>${secretWord.toUpperCase()}</strong>!</p>`;
+            } else {
+                titleEl.textContent = "Nice Try! 😭";
+                titleEl.style.color = "#ff6b6b";
+                statsEl.innerHTML = `<p>The secret word was: <strong>${secretWord.toUpperCase()}</strong></p>`;
+            }
+            
+            announcementPanel.style.display = "block";
+            setTimeout(() => {
+                announcementPanel.classList.add("visible");
+            }, 50);
+        }
+
+        function restartGame() {
+            initGame();
+        }
+
+        function showMessage(msg) {
+            messageBox.textContent = msg;
+        }
+
+        window.addEventListener("keydown", (e) => {
+            let key = e.key.toLowerCase();
+            if (key === "backspace" || key === "delete") key = "⌫";
+            handleInput(key);
+        });
+    </script>
+</body>
+</html>
